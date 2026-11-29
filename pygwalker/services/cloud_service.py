@@ -24,8 +24,23 @@ def _get_database_type_from_dialect_name(dialect_name: str) -> str:
     return type_name[0].upper() + type_name[1:]
 
 
-def _upload_file_to_s3(url: str, content: io.BytesIO):
-    requests.put(url, content.getvalue(), timeout=300)
+def _upload_file_to_s3(url: str, content: io.BytesIO, upload_headers: Optional[Dict[str, str]] = None):
+    if upload_headers is None:
+        requests.put(url, content.getvalue(), timeout=300)
+        return
+
+    if not isinstance(upload_headers, dict) or len(upload_headers) != 1:
+        raise CloudFunctionError("Invalid signed upload headers", code=ErrorCode.UNKNOWN_ERROR)
+    name, value = next(iter(upload_headers.items()))
+    if not isinstance(name, str) or name.lower() != "if-none-match" or value != "*":
+        raise CloudFunctionError("Invalid signed upload headers", code=ErrorCode.UNKNOWN_ERROR)
+
+    response = requests.put(
+        url, content.getvalue(), headers={"If-None-Match": "*"},
+        timeout=300, allow_redirects=False,
+    )
+    if not 200 <= response.status_code < 300:
+        raise CloudFunctionError("Signed file upload failed", code=ErrorCode.UNKNOWN_ERROR)
 
 
 def _generate_chart_pre_redirect_uri(chart_id: str, auth_code_info: Dict[str, Any]) -> str:
@@ -242,7 +257,7 @@ class CloudService:
         dataset_info = self._upload_file_dataset_meta(dataset_name, "parquet")
         dataset_id = dataset_info["datasetId"]
         upload_url = dataset_info["uploadUrl"]
-        _upload_file_to_s3(upload_url, dataset_content)
+        _upload_file_to_s3(upload_url, dataset_content, dataset_info.get("uploadHeaders"))
         self._upload_dataset_callback(dataset_id, fid_list)
 
         self._create_chart(
@@ -288,7 +303,7 @@ class CloudService:
         dataset_info = self._upload_file_dataset_meta(dataset_name, "parquet", is_public, kind=kind)
         dataset_id = dataset_info["datasetId"]
         upload_url = dataset_info["uploadUrl"]
-        _upload_file_to_s3(upload_url, dataset_content)
+        _upload_file_to_s3(upload_url, dataset_content, dataset_info.get("uploadHeaders"))
         self._upload_dataset_callback(dataset_id, fid_list)
         return dataset_id
 
