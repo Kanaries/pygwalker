@@ -119,7 +119,9 @@ class CloudService:
         name: str,
         file_type: str = Literal["parquet", "csv"],
         is_public: bool = True,
-        kind: Literal["TEMP", "FILE"] = "FILE"
+        kind: Literal["TEMP", "FILE"] = "FILE",
+        *,
+        file_size: Optional[int] = None,
     ) -> Dict[str, Any]:
         param_file_type_map = {
             "csv": "TEXT_FILE",
@@ -137,6 +139,7 @@ class CloudService:
                 "encoding": "utf-8",
                 "type": param_file_type_map.get(file_type, "TEXT_FILE"),
                 "separator": ",",
+                **({"size": file_size} if file_size is not None else {}),
             },
             "type": kind,
         }
@@ -258,7 +261,9 @@ class CloudService:
             raise CloudFunctionError("chart name already exists", code=ErrorCode.UNKNOWN_ERROR)
 
         dataset_name = f"pygwalker_{datetime.now().strftime('%Y%m%d%H%M')}"
-        dataset_info = self._upload_file_dataset_meta(dataset_name, "parquet")
+        dataset_info = self._upload_file_dataset_meta(
+            dataset_name, "parquet", file_size=dataset_content.getbuffer().nbytes
+        )
         dataset_id = dataset_info["datasetId"]
         upload_url = dataset_info["uploadUrl"]
         _upload_file_to_s3(upload_url, dataset_content, dataset_info.get("uploadHeaders"))
@@ -304,7 +309,10 @@ class CloudService:
         is_public: bool,
         kind: Literal["TEMP", "FILE"]
     ) -> str:
-        dataset_info = self._upload_file_dataset_meta(dataset_name, "parquet", is_public, kind=kind)
+        dataset_info = self._upload_file_dataset_meta(
+            dataset_name, "parquet", is_public, kind=kind,
+            file_size=dataset_content.getbuffer().nbytes,
+        )
         dataset_id = dataset_info["datasetId"]
         upload_url = dataset_info["uploadUrl"]
         _upload_file_to_s3(upload_url, dataset_content, dataset_info.get("uploadHeaders"))
