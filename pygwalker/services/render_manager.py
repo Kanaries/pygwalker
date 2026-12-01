@@ -39,10 +39,12 @@ class RenderManager:
     def get_preview_html(self, manual: bool = False) -> str:
         if not self.walker.workflow_list:
             return ""
+        images = {index: self._get_worksheet_image(spec) for index, spec in enumerate(self.walker.vis_spec)}
         datas = []
-        for workflow in self.walker.workflow_list:
+        for index, workflow in enumerate(self.walker.workflow_list):
             try:
-                datas.append(self.walker.data_parser.get_datas_by_payload(workflow))
+                data = [] if images.get(index) else self.walker.data_parser.get_datas_by_payload(workflow)
+                datas.append(data)
             except ParserException:
                 datas.append([])
         return render_gw_preview_html(
@@ -51,19 +53,34 @@ class RenderManager:
             self.walker.theme_key,
             self.walker.gid if not manual else self.walker.gid + rand_str(),
             self.walker.appearance,
+            images=images,
         )
 
-    def get_chart_preview_html(self, chart_name: int, title: str, desc: str) -> str:
+    def _get_worksheet_image(self, spec: Dict[str, Any]) -> Optional[str]:
+        if (spec.get("layout") or {}).get("renderer") != "native":
+            return None
+        config = spec.get("config", {})
+        if config.get("coordSystem") == "geographic" or config.get("geoms", [])[:1] == ["table"]:
+            return None
+        chart = self.walker.spec_manager.chart_map.get(spec.get("name"))
+        if chart and chart.single_chart.startswith("data:image/png;base64,"):
+            return chart.single_chart
+        return None
+
+    def get_chart_preview_html(self, chart_name: str, title: str, desc: str) -> str:
         chart_index = self.walker.spec_manager.get_chart_index(chart_name)
 
         if chart_index < 0 or chart_index >= len(self.walker.workflow_list) or chart_index >= len(self.walker.vis_spec):
             return ""
-        data = self.walker.data_parser.get_datas_by_payload(self.walker.workflow_list[chart_index])
+        spec = self.walker.vis_spec[chart_index]
+        image = self._get_worksheet_image(spec)
+        data = [] if image else self.walker.data_parser.get_datas_by_payload(self.walker.workflow_list[chart_index])
         return render_gw_chart_preview_html(
-            single_vis_spec=self.walker.vis_spec[chart_index],
+            single_vis_spec=spec,
             data=data,
             theme_key=self.walker.theme_key,
             title=title,
             desc=desc,
             appearance=self.walker.appearance,
+            image=image,
         )

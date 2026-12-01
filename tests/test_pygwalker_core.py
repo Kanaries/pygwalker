@@ -212,7 +212,7 @@ def test_render_manager_preview_handles_parser_exception_and_manual_gid(monkeypa
                 raise ParserException("bad workflow")
             return [{"workflow": workflow}]
 
-    def fake_render_preview(vis_spec, datas, theme_key, gid, appearance):
+    def fake_render_preview(vis_spec, datas, theme_key, gid, appearance, *, images):
         captured.update(
             {
                 "vis_spec": vis_spec,
@@ -220,6 +220,7 @@ def test_render_manager_preview_handles_parser_exception_and_manual_gid(monkeypa
                 "theme_key": theme_key,
                 "gid": gid,
                 "appearance": appearance,
+                "images": images,
             }
         )
         return "preview-html"
@@ -245,6 +246,7 @@ def test_render_manager_preview_handles_parser_exception_and_manual_gid(monkeypa
         "theme_key": "g2",
         "gid": "core-manual",
         "appearance": "light",
+        "images": {0: None},
     }
 
 
@@ -290,7 +292,28 @@ def test_render_manager_chart_preview_uses_chart_indexed_workflow(monkeypatch):
         "title": "Chart title",
         "desc": "Chart desc",
         "appearance": "light",
+        "image": None,
     }
+
+
+def test_render_manager_chart_preview_uses_saved_worksheet_image(monkeypatch):
+    image = "data:image/png;base64,saved-worksheet"
+    spec = {"name": "Worksheet", "layout": {"renderer": "native"}}
+    walker = SimpleNamespace(
+        vis_spec=[spec],
+        workflow_list=["saved-workflow"],
+        spec_manager=SimpleNamespace(
+            get_chart_index=lambda name: 0, chart_map={"Worksheet": SimpleNamespace(single_chart=image)}
+        ),
+        theme_key="g2",
+        appearance="light",
+    )
+    monkeypatch.setattr(render_manager_module, "render_gw_chart_preview_html", lambda **kwargs: kwargs)
+
+    result = render_manager_module.RenderManager(walker).get_chart_preview_html("Worksheet", "Title", "Desc")
+
+    assert result["image"] == image
+    assert result["data"] == []
 
 
 def test_render_manager_chart_preview_returns_empty_for_mismatched_workflow_list():

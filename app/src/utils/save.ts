@@ -47,6 +47,10 @@ function toSaveChartRequest(chartData: IChartExportResult, charts: ICommChartIma
 }
 
 export async function formatExportedChartDatas(chartData: IChartExportResult): Promise<ICommSaveChartRequest> {
+    if (chartData.chartType === 'worksheet') {
+        // The renderer exports the full worksheet, including panes outside the viewport.
+        return toSaveChartRequest(chartData, chartData.charts.map(toChartImageRequest), chartData.combinedData ?? "");
+    }
     const chartDom = chartData.container();
     if (chartDom === null) {
         return toSaveChartRequest(chartData, chartData.charts.map(toChartImageRequest), "");

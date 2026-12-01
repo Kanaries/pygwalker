@@ -151,3 +151,25 @@ export const smokeProps = {
     defaultTab: "vis",
     useCloudCalc: false,
 };
+
+const [chart] = smokeProps.visSpec;
+const [city] = chart.encodings.dimensions;
+const region = { ...city, fid: 'region', name: 'region', basename: 'region', dragId: 'gw-region' };
+const country = { ...city, fid: 'country', name: 'country', basename: 'country', dragId: 'gw-country' };
+
+export const worksheetProps = {
+    ...smokeProps,
+    rawFields: [...smokeProps.rawFields, region, country],
+    dataSource: [
+        { ...smokeProps.dataSource[0], region: 'Europe', country: 'UK' },
+        { ...smokeProps.dataSource[1], region: 'Asia', country: 'Japan' },
+    ],
+    visSpec: [{
+        ...chart,
+        encodings: {
+            ...chart.encodings,
+            dimensions: [region, country, city],
+            columns: [region, country, ...chart.encodings.columns],
+        },
+    }],
+};

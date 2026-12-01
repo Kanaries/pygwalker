@@ -88,6 +88,15 @@ yarn build
 If `../graphic-walker/packages/graphic-walker` does not exist, skip this command
 and use the locked npm dependency.
 
+Graphic Walker 0.6 uses Worksheet for charts without a renderer setting in the
+explorer and renderer views. Older specs that request SVG or folded measures still
+use Vega-Lite when they omit the renderer. To verify Worksheet in a production
+bundle, run `yarn build` and `yarn test:front_end` in `app/`.
+
+Static chart previews created from precomputed results, such as `pyg.component()`,
+default to Vega-Lite. Saved Worksheet previews show the full exported PNG. Use
+`pyg.to_html()` for a standalone interactive Worksheet with browser computation.
+
 ## Dev Server / Hot Reload
 
 For iterating on the frontend, use the one-command dev stack, which rebuilds the app on every

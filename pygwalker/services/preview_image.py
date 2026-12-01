@@ -1,4 +1,4 @@
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 from queue import Queue
 from threading import Thread
 import json
@@ -45,13 +45,16 @@ def render_gw_preview_html(
     theme_key: str,
     gid: str,
     appearance: str,
+    *,
+    images: Optional[Dict[int, Optional[str]]] = None,
 ) -> str:
     """
     Render html for previewing gwalker(use purerenderer mode of graphic-wlaker, not png preview)
     """
     charts = []
-    for vis_spec_item, data in zip(vis_spec_obj, datas):
-        charts.append({"visSpec": vis_spec_item, "data": data})
+    images = images or {}
+    for index, (vis_spec_item, data) in enumerate(zip(vis_spec_obj, datas)):
+        charts.append({"visSpec": vis_spec_item, "data": data, "image": images.get(index)})
 
     props = {"charts": charts, "themeKey": theme_key, "dark": appearance, "gid": gid}
 
@@ -77,6 +80,7 @@ def render_gw_chart_preview_html(
     title: str,
     desc: str,
     appearance: str,
+    image: Optional[str] = None,
 ) -> str:
     """
     Render html for single chart(use purerenderer mode of graphic-wlaker, not png preview)
@@ -90,6 +94,8 @@ def render_gw_chart_preview_html(
         "desc": desc,
         "dark": appearance,
     }
+    if image is not None:
+        props["image"] = image
 
     container_id = f"pygwalker-chart-preview-{generate_hash_code()[:20]}"
     template = jinja_env.get_template("pygwalker_main_page.html")
