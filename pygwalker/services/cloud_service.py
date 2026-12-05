@@ -84,7 +84,7 @@ class PrivateSession(requests.Session):
             if resp_json["success"] is False:
                 raise CloudFunctionError(
                     f"Request failed: {resp_json['message']}",
-                    code=resp_json["code"] if resp_json["code"] != 0 else ErrorCode.UNKNOWN_ERROR,
+                    code=resp_json.get("code") or ErrorCode.UNKNOWN_ERROR,
                 )
         else:
             if resp.status_code != 200:
