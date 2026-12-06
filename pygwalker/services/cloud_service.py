@@ -15,6 +15,10 @@ from pygwalker.errors import CloudFunctionError, ErrorCode
 
 logger = logging.getLogger(__name__)
 
+# Model generation can outlast ordinary API reads. An ambiguous timeout must not
+# trigger an automatic retry because the first request may already be metered.
+_AI_VISUALIZATION_TIMEOUT = 60
+
 
 def _get_database_type_from_dialect_name(dialect_name: str) -> str:
     type_map = {
@@ -250,13 +254,15 @@ class CloudService:
     def get_spec_by_text(self, metas: List[Dict[str, Any]], text: str) -> Dict[str, Any]:
         url = f"{GlobalVarManager.kanaries_api_host}/vis/text2gw"
         resp = self.session.post(
-            url, json={"metas": metas, "messages": [{"role": "user", "content": text}]}, timeout=15
+            url,
+            json={"metas": metas, "messages": [{"role": "user", "content": text}]},
+            timeout=_AI_VISUALIZATION_TIMEOUT,
         )
         return resp.json()["data"]
 
     def get_chart_by_chats(self, metas: List[Dict[str, Any]], chats: Any) -> Dict[str, Any]:
         url = f"{GlobalVarManager.kanaries_api_host}/vis/chat2gw"
-        resp = self.session.post(url, json={"metas": metas, "messages": chats}, timeout=30)
+        resp = self.session.post(url, json={"metas": metas, "messages": chats}, timeout=_AI_VISUALIZATION_TIMEOUT)
         return resp.json()["data"]
 
     def create_file_dataset(

@@ -186,6 +186,8 @@ python scripts/local_ci.py            # add --skip-frontend / --skip-notebooks t
 
 ## 8. Rules & gotchas
 
+- AI cloud requests are metered. Keep their bounded model-response timeout separate
+  from ordinary API reads, and never automatically retry an ambiguous timeout.
 - **Do not commit `pygwalker/templates/dist/`** — it is generated and git-ignored. The wheel
   build (and CI) rebuilds it via the Hatch jupyter-builder hook.
 - **Regenerate + rebuild after protocol changes.** Editing `communications/protocol.py`
