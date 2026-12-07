@@ -35,47 +35,8 @@ env:
   EXPECTED_SDIST_SHA256: ${{ inputs.expected_sdist_sha256 }}
 
 jobs:
-  build-js:
-    if: ${{ inputs.operation == 'build' }}
-
-    runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        node-version: [22.x]
-        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
-
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-          submodules: 'recursive'
-      - name: Verify reviewed source
-        id: source
-        run: python3 scripts/verify_release_artifacts.py source
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'yarn'
-          cache-dependency-path: ./app/yarn.lock
-      - name: Try Compiling
-        working-directory: ./
-        env:
-          SOURCE_DATE_EPOCH: ${{ steps.source.outputs.source_date_epoch }}
-        run: |
-          chmod u+x ./scripts/compile.sh
-          ./scripts/compile.sh
-      - name: Uploading dist
-        if: ${{ matrix.node-version == '22.x' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: pygwalker-app
-          path: ./pygwalker/templates/dist/*
-
   build-py:
-    needs: [build-js]
+    if: ${{ inputs.operation == 'build' }}
 
     strategy:
       fail-fast: false
@@ -89,11 +50,6 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Download PyGWalkerApp
-        uses: actions/download-artifact@v4
-        with:
-          name: pygwalker-app
-          path: ./pygwalker/templates/dist
       - name: Use Python ${{ matrix.python-version }}
         uses: actions/setup-python@v4
         with:
@@ -101,13 +57,19 @@ jobs:
       - name: Verify reviewed source
         id: source
         run: python scripts/verify_release_artifacts.py source
+      - name: Download reviewed stable frontend carrier
+        run: |
+          python -m pip download --index-url https://pypi.org/simple --no-deps --only-binary=:all: --no-cache-dir --dest "$RUNNER_TEMP/stable-sdk-base" pygwalker==0.5.0.3
+      - name: Verify and prepare published frontend assets
+        id: assets
+        run: python scripts/prepare_stable_assets.py "$RUNNER_TEMP/stable-sdk-base/pygwalker-0.5.0.3-py3-none-any.whl"
       - name: Try building
         working-directory: ./
         env:
-          SOURCE_DATE_EPOCH: ${{ steps.source.outputs.source_date_epoch }}
+          SOURCE_DATE_EPOCH: ${{ steps.assets.outputs.source_date_epoch }}
         run: |
-          pip install build twine
-          python -m build .
+          python -m pip install build==1.6.1 hatchling==1.33.0 hatch-jupyter-builder==0.10.0
+          python -m build --no-isolation .
       - name: Inspect distribution digests for review
         run: python scripts/verify_release_artifacts.py inspect
       - name: Uploading packages
