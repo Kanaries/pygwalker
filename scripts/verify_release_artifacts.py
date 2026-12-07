@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 class VerificationError(ValueError):
@@ -15,6 +16,8 @@ class VerificationError(ValueError):
 
 
 def checked_hex(value, length, stage):
+    if not isinstance(value, str):
+        raise VerificationError(stage)
     normalized = value.lower()
     if not re.fullmatch("[0-9a-f]{%d}" % length, normalized):
         raise VerificationError(stage)
@@ -47,8 +50,8 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
-def verify_packages(directory, reference, expected_wheel="", expected_sdist=""):
-    release = publication_ref(reference)
+def verify_packages(directory, reference, expected_wheel="", expected_sdist="", *, build_only=False):
+    release = publication_ref(reference) and not build_only
     if release and (not expected_wheel or not expected_sdist):
         raise VerificationError("reviewed_hashes_required")
     expected = {
@@ -77,6 +80,81 @@ def verify_packages(directory, reference, expected_wheel="", expected_sdist=""):
     return {"publish_allowed": release, "distributions": distributions}
 
 
+def positive_id(value, stage):
+    if not re.fullmatch("[1-9][0-9]{0,19}", str(value)):
+        raise VerificationError(stage)
+    return int(value)
+
+
+def verify_build_provenance(run, inventory, *, run_id, repository, repository_id, source):
+    """Bind a completed build's artifact to this repository and exact source."""
+    if not isinstance(run, dict) or not isinstance(inventory, dict):
+        raise VerificationError("build_metadata")
+    if not isinstance(run.get("path"), str):
+        raise VerificationError("build_run")
+    if (run.get("id") != run_id or run.get("status") != "completed" or
+            run.get("conclusion") != "success" or run.get("event") != "workflow_dispatch" or
+            run.get("path", "").split("@", 1)[0] != ".github/workflows/publish.yml"):
+        raise VerificationError("build_run")
+    for field in ("repository", "head_repository"):
+        repo = run.get(field) or {}
+        if (not isinstance(repo, dict) or repo.get("id") != repository_id or
+                not isinstance(repo.get("full_name"), str) or repo["full_name"].lower() != repository.lower()):
+            raise VerificationError("build_repository")
+    verify_source(source, run.get("head_sha", ""))
+    artifacts = inventory.get("artifacts")
+    if (not isinstance(artifacts, list) or inventory.get("total_count") != len(artifacts) or
+            any(not isinstance(item, dict) for item in artifacts)):
+        raise VerificationError("artifact_pagination")
+    matches = [item for item in artifacts if item.get("name") == "pygwalker"]
+    if len(matches) != 1:
+        raise VerificationError("artifact_inventory")
+    artifact = matches[0]
+    origin = artifact.get("workflow_run") or {}
+    if (not isinstance(origin, dict) or artifact.get("expired") is not False or
+            not isinstance(artifact.get("size_in_bytes"), int) or
+            artifact["size_in_bytes"] <= 0 or origin.get("id") != run_id or
+            origin.get("repository_id") != repository_id or
+            origin.get("head_repository_id") != repository_id):
+        raise VerificationError("artifact_origin")
+    verify_source(source, origin.get("head_sha", ""))
+    return {"artifact_id": positive_id(artifact.get("id"), "artifact_id"), "artifact_run_id": run_id}
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise VerificationError("api_redirect")
+
+
+def github_json(path):
+    token = os.environ.get("GH_TOKEN", "")
+    if not token or os.environ.get("GITHUB_SERVER_URL") != "https://github.com":
+        raise VerificationError("github_context")
+    request = Request("https://api.github.com" + path, headers={
+        "Accept": "application/vnd.github+json", "Authorization": "Bearer " + token,
+        "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "pygwalker-release-verifier",
+    })
+    with build_opener(NoRedirect()).open(request, timeout=20) as response:
+        return json.load(response)
+
+
+def build_provenance(source):
+    if not publication_ref(os.environ.get("GITHUB_REF", "")):
+        raise VerificationError("publication_ref")
+    # Validate user-provided hashes before any authenticated API read.
+    checked_hex(os.environ.get("EXPECTED_WHEEL_SHA256", ""), 64, "wheel_sha")
+    checked_hex(os.environ.get("EXPECTED_SDIST_SHA256", ""), 64, "sdist_sha")
+    run_id = positive_id(os.environ.get("ARTIFACT_RUN_ID", ""), "build_run_id")
+    repository_id = positive_id(os.environ.get("GITHUB_REPOSITORY_ID", ""), "repository_id")
+    repository = os.environ.get("GITHUB_REPOSITORY", "")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*", repository):
+        raise VerificationError("repository")
+    prefix = "/repos/" + repository + "/actions/runs/" + str(run_id)
+    return verify_build_provenance(github_json(prefix), github_json(prefix + "/artifacts?per_page=100"),
+                                   run_id=run_id, repository=repository, repository_id=repository_id,
+                                   source=source)
+
+
 def source_context():
     actual = subprocess.check_output(["git", "rev-parse", "HEAD"], stderr=subprocess.PIPE, text=True).strip()
     source = verify_source(os.environ.get("EXPECTED_SOURCE_SHA", ""), actual)
@@ -98,15 +176,19 @@ def write_outputs(values):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("phase", choices=("source", "packages"))
+    parser.add_argument("phase", choices=("source", "inspect", "provenance", "packages"))
     args = parser.parse_args()
     try:
         result = source_context()
-        if args.phase == "packages":
+        if args.phase == "provenance":
+            result.update(build_provenance(result["source_sha"]))
+            write_outputs({key: result[key] for key in ("artifact_id", "artifact_run_id")})
+        elif args.phase in ("inspect", "packages"):
             result.update(verify_packages(
                 Path("dist"), os.environ.get("GITHUB_REF", ""),
                 os.environ.get("EXPECTED_WHEEL_SHA256", ""),
                 os.environ.get("EXPECTED_SDIST_SHA256", ""),
+                build_only=args.phase == "inspect",
             ))
             write_outputs({"publish_allowed": result["publish_allowed"]})
         else:
@@ -115,7 +197,7 @@ def main():
         return 0
     except VerificationError as error:
         print("release_verification_failed:" + str(error), file=sys.stderr)
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError):
         print("release_verification_failed:io", file=sys.stderr)
     return 1
 
