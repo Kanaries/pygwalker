@@ -1,0 +1,6 @@
+# Stable 0.5 SDK maintenance
+
+- Base this maintenance candidate on the reviewed published 0.5 lineage; do not merge the broader 0.6 tree into a patch release.
+- AI requests are metered. Keep their bounded model timeout separate from ordinary reads and never automatically replay an ambiguous timeout.
+- Preserve published frontend asset bytes when assembling this Python-only candidate. Record their provenance; this is not a fresh frontend build.
+- A local wheel or draft PR does not approve PyPI publication or public AI admission.

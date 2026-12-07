@@ -15,6 +15,10 @@ from pygwalker.errors import CloudFunctionError, ErrorCode
 
 logger = logging.getLogger(__name__)
 
+# Model generation is metered and can outlast ordinary API reads.
+# Never automatically retry an ambiguous timeout.
+_AI_VISUALIZATION_TIMEOUT = 60
+
 
 def _get_database_type_from_dialect_name(dialect_name: str) -> str:
     type_map = {
@@ -264,7 +268,7 @@ class CloudService:
         resp = self.session.post(
             url,
             json={"metas": metas, "messages": [{"role": "user", "content": text}]},
-            timeout=15
+            timeout=_AI_VISUALIZATION_TIMEOUT
         )
         return resp.json()["data"]
 
@@ -273,7 +277,7 @@ class CloudService:
         resp = self.session.post(
             url,
             json={"metas": metas, "messages": chats},
-            timeout=30
+            timeout=_AI_VISUALIZATION_TIMEOUT
         )
         return resp.json()["data"]
 
