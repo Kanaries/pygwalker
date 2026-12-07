@@ -2,6 +2,27 @@ name: Publish PyPI
 
 on:
   workflow_dispatch:
+    inputs:
+      expected_source_sha:
+        description: Reviewed full source commit SHA
+        required: true
+        type: string
+      expected_wheel_sha256:
+        description: Reviewed wheel SHA256; required for main or tags
+        required: false
+        type: string
+      expected_sdist_sha256:
+        description: Reviewed sdist SHA256; required for main or tags
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
+  EXPECTED_WHEEL_SHA256: ${{ inputs.expected_wheel_sha256 }}
+  EXPECTED_SDIST_SHA256: ${{ inputs.expected_sdist_sha256 }}
 
 jobs:
   build-js:
@@ -16,7 +37,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
           submodules: 'recursive'
+      - name: Verify reviewed source
+        id: source
+        run: python3 scripts/verify_release_artifacts.py source
       - name: Use Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v4
         with:
@@ -25,6 +51,8 @@ jobs:
           cache-dependency-path: ./app/yarn.lock
       - name: Try Compiling
         working-directory: ./
+        env:
+          SOURCE_DATE_EPOCH: ${{ steps.source.outputs.source_date_epoch }}
         run: |
           chmod u+x ./scripts/compile.sh
           ./scripts/compile.sh
@@ -47,6 +75,9 @@ jobs:
     runs-on: ${{ matrix.os-version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Download PyGWalkerApp
         uses: actions/download-artifact@v4
         with:
@@ -56,19 +87,47 @@ jobs:
         uses: actions/setup-python@v4
         with:
           python-version: ${{ matrix.python-version }}
+      - name: Verify reviewed source
+        id: source
+        run: python scripts/verify_release_artifacts.py source
       - name: Try building
         working-directory: ./
+        env:
+          SOURCE_DATE_EPOCH: ${{ steps.source.outputs.source_date_epoch }}
         run: |
           pip install build twine
           python -m build .
+      - name: Verify distribution digests
+        run: python scripts/verify_release_artifacts.py packages
       - name: Uploading packages
         if: ${{ matrix.python-version == '3.12' && matrix.os-version == 'ubuntu-latest' }}
         uses: actions/upload-artifact@v4
         with:
           name: pygwalker
           path: ./dist/*
+
+  publish:
+    needs: [build-py]
+    if: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download verified distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: pygwalker
+          path: dist
+      - name: Recheck reviewed source and distribution digests
+        id: verify_release
+        run: python scripts/verify_release_artifacts.py packages
       - name: Uploading PyPI
-        if: ${{ matrix.python-version == '3.12' && matrix.os-version == 'ubuntu-latest' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags')) }}
+        if: ${{ steps.verify_release.outputs.publish_allowed == 'true' }}
         uses: pypa/gh-action-pypi-publish@v1.14.3
         with:
           # PyPI user
@@ -78,8 +137,8 @@ jobs:
           packages-dir: dist
           # Check metadata before uploading
           verify-metadata: true
-          # Do not fail if a Python package distribution exists in the target package index
-          skip-existing: true
+          # A conflicting existing release must be reconciled explicitly.
+          skip-existing: false
           # Show verbose output.
           verbose: true
           # Show hash values of files to be uploaded
