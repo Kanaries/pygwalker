@@ -1,6 +1,9 @@
 import json
 from types import SimpleNamespace
 
+import pytest
+import requests
+
 from pygwalker import __version__
 from pygwalker.communications.protocol import (
     AskSpecRequest,
@@ -9,8 +12,10 @@ from pygwalker.communications.protocol import (
     UploadCloudDashboardRequest,
     UploadSpecToCloudRequest,
 )
+from pygwalker.errors import CloudFunctionError, ErrorCode
 from pygwalker.services import cloud_communication as cloud_communication_module
 from pygwalker.services.cloud_communication import CloudCommunicationService
+from pygwalker.services.cloud_service import CloudService
 from pygwalker.services.global_var import GlobalVarManager
 
 
@@ -123,3 +128,33 @@ def test_cloud_communication_uploads_chart_and_dashboard():
             "appearance": "light",
         }
     ]
+
+
+@pytest.mark.parametrize(
+    ("method", "request_obj"),
+    [
+        ("get_spec_by_text", AskSpecRequest(metas=[{"fid": "city"}], query="show city")),
+        (
+            "get_chart_by_chats",
+            ChatChartRequest(metas=[{"fid": "city"}], chats=[{"role": "user", "content": "show city"}]),
+        ),
+    ],
+)
+@pytest.mark.parametrize(
+    ("response_code", "expected_code"),
+    [({}, ErrorCode.UNKNOWN_ERROR), ({"code": 0}, ErrorCode.UNKNOWN_ERROR), ({"code": 10001}, 10001)],
+)
+def test_askviz_preserves_cloud_error(monkeypatch, method, request_obj, response_code, expected_code):
+    message = (
+        "[vizchat error] failed task. Error: 400 Unsupported parameter: 'temperature' is not supported with this model."
+    )
+    response = {"success": False, "message": message, **response_code}
+    monkeypatch.setattr(requests.Session, "send", lambda *args, **kwargs: SimpleNamespace(json=lambda: response))
+    walker = SimpleNamespace(other_props={}, cloud_service=CloudService("test-key"))
+    service = CloudCommunicationService(walker)
+
+    with pytest.raises(CloudFunctionError) as error:
+        getattr(service, method)(request_obj)
+
+    assert str(error.value) == f"Request failed: {message}"
+    assert error.value.code == expected_code
