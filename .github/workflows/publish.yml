@@ -2,41 +2,41 @@ name: Publish PyPI
 
 on:
   workflow_dispatch:
+    inputs:
+      operation:
+        description: Build for review, or publish the exact reviewed prior build
+        required: true
+        type: choice
+        default: build
+        options: [build, publish]
+      artifact_run_id:
+        description: Successful build run ID; required only for publish
+        required: false
+        type: string
+      expected_source_sha:
+        description: Reviewed full source commit SHA
+        required: true
+        type: string
+      expected_wheel_sha256:
+        description: Reviewed wheel SHA256; required for main or tags
+        required: false
+        type: string
+      expected_sdist_sha256:
+        description: Reviewed sdist SHA256; required for main or tags
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
+  EXPECTED_WHEEL_SHA256: ${{ inputs.expected_wheel_sha256 }}
+  EXPECTED_SDIST_SHA256: ${{ inputs.expected_sdist_sha256 }}
 
 jobs:
-  build-js:
-
-    runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        node-version: [22.x]
-        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
-
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: 'recursive'
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'yarn'
-          cache-dependency-path: ./app/yarn.lock
-      - name: Try Compiling
-        working-directory: ./
-        run: |
-          chmod u+x ./scripts/compile.sh
-          ./scripts/compile.sh
-      - name: Uploading dist
-        if: ${{ matrix.node-version == '22.x' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: pygwalker-app
-          path: ./pygwalker/templates/dist/*
-
   build-py:
-    needs: [build-js]
+    if: ${{ inputs.operation == 'build' }}
 
     strategy:
       fail-fast: false
@@ -47,28 +47,71 @@ jobs:
     runs-on: ${{ matrix.os-version }}
     steps:
       - uses: actions/checkout@v4
-      - name: Download PyGWalkerApp
-        uses: actions/download-artifact@v4
         with:
-          name: pygwalker-app
-          path: ./pygwalker/templates/dist
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Use Python ${{ matrix.python-version }}
         uses: actions/setup-python@v4
         with:
           python-version: ${{ matrix.python-version }}
+      - name: Verify reviewed source
+        id: source
+        run: python scripts/verify_release_artifacts.py source
+      - name: Download reviewed stable frontend carrier
+        run: |
+          python -m pip download --index-url https://pypi.org/simple --no-deps --only-binary=:all: --no-cache-dir --dest "$RUNNER_TEMP/stable-sdk-base" pygwalker==0.5.0.3
+      - name: Verify and prepare published frontend assets
+        id: assets
+        run: python scripts/prepare_stable_assets.py "$RUNNER_TEMP/stable-sdk-base/pygwalker-0.5.0.3-py3-none-any.whl"
       - name: Try building
         working-directory: ./
+        env:
+          SOURCE_DATE_EPOCH: ${{ steps.assets.outputs.source_date_epoch }}
         run: |
-          pip install build twine
-          python -m build .
+          python -m pip install build==1.6.1 hatchling==1.33.0 hatch-jupyter-builder==0.10.0
+          python -m build --no-isolation .
+      - name: Inspect distribution digests for review
+        run: python scripts/verify_release_artifacts.py inspect
       - name: Uploading packages
         if: ${{ matrix.python-version == '3.12' && matrix.os-version == 'ubuntu-latest' }}
         uses: actions/upload-artifact@v4
         with:
           name: pygwalker
           path: ./dist/*
+
+  publish:
+    if: ${{ inputs.operation == 'publish' }}
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify reviewed build provenance
+        id: provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_RUN_ID: ${{ inputs.artifact_run_id }}
+        run: python scripts/verify_release_artifacts.py provenance
+      - name: Download verified distributions
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: ${{ steps.provenance.outputs.artifact_id }}
+          run-id: ${{ steps.provenance.outputs.artifact_run_id }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: dist
+      - name: Recheck reviewed source and distribution digests
+        id: verify_release
+        run: python scripts/verify_release_artifacts.py packages
       - name: Uploading PyPI
-        if: ${{ matrix.python-version == '3.12' && matrix.os-version == 'ubuntu-latest' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags')) }}
+        if: ${{ steps.verify_release.outputs.publish_allowed == 'true' }}
         uses: pypa/gh-action-pypi-publish@v1.14.3
         with:
           # PyPI user
@@ -78,8 +121,8 @@ jobs:
           packages-dir: dist
           # Check metadata before uploading
           verify-metadata: true
-          # Do not fail if a Python package distribution exists in the target package index
-          skip-existing: true
+          # A conflicting existing release must be reconciled explicitly.
+          skip-existing: false
           # Show verbose output.
           verbose: true
           # Show hash values of files to be uploaded

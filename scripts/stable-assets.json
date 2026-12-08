@@ -1,0 +1,226 @@
+{
+  "publishedVersion": "0.5.0.3",
+  "candidateVersion": "0.5.0.4",
+  "sourceCommit": "6fe733862b99dd9217080f1da5b1a6f791be854b",
+  "wheelFilename": "pygwalker-0.5.0.3-py3-none-any.whl",
+  "wheelSha256": "d87b8ffe4e236f923e996948d3eb5e9c8180d163fcf4e28792412d5eabfe028d",
+  "assets": [
+    {
+      "path": "pygwalker/templates/dist/components/codeExportModal/index.d.ts",
+      "sha256": "32d7c83941f8f31fbf9da6e6ddc29275a5d07233e89f5a9e252463d78b13ba6b",
+      "bytes": 356
+    },
+    {
+      "path": "pygwalker/templates/dist/components/codeExportModal/usePythonCode.d.ts",
+      "sha256": "2cab9d830e648441713e470228e2740385036f0cda1cd89861bdb29671e61ea2",
+      "bytes": 211
+    },
+    {
+      "path": "pygwalker/templates/dist/components/initModal/index.d.ts",
+      "sha256": "3805eae01469070e4c1dc150d994908802c1e7b191eb2d869953ebdb105d5077",
+      "bytes": 125
+    },
+    {
+      "path": "pygwalker/templates/dist/components/options.d.ts",
+      "sha256": "ed4fbea147b8268bee02e1bffa17051dd4fd8efb7291add056d9503d1dd7d747",
+      "bytes": 143
+    },
+    {
+      "path": "pygwalker/templates/dist/components/preview/index.d.ts",
+      "sha256": "6a41fca953fa7b7e455f4bb4c233a9254aebcda2a8bbf65663806aab7ff7cf23",
+      "bytes": 642
+    },
+    {
+      "path": "pygwalker/templates/dist/components/runcellBanner/index.d.ts",
+      "sha256": "52b6147191a8dcbf4cfdb3633e620433fb4e34e10d0e5d2d8d65eb3c849a862f",
+      "bytes": 174
+    },
+    {
+      "path": "pygwalker/templates/dist/components/ui/badge.d.ts",
+      "sha256": "97b22fb96a739d031c34f19d60c7b9e98e62164557baf633946e76ee5830ad60",
+      "bytes": 558
+    },
+    {
+      "path": "pygwalker/templates/dist/components/ui/button.d.ts",
+      "sha256": "279e42385e978f903f78e29dcd417b5e257f1f33b018de36104b1220fcb9efd5",
+      "bytes": 676
+    },
+    {
+      "path": "pygwalker/templates/dist/components/ui/checkbox.d.ts",
+      "sha256": "d45f26463cc5d26d4c322273bf5245f40199051d3a9e59f96010fbe66831c02a",
+      "bytes": 301
+    },
+    {
+      "path": "pygwalker/templates/dist/components/ui/dialog.d.ts",
+      "sha256": "b95c37206adb491018b523fe4599c8acfea3bf224141fa8793ffb3029ea46d0c",
+      "bytes": 1790
+    },
+    {
+      "path": "pygwalker/templates/dist/components/ui/input.d.ts",
+      "sha256": "d27a9356be69b5c023f5284d747415f8716cfea95d3c7da1736c2a8312327027",
+      "bytes": 240
+    },
+    {
+      "path": "pygwalker/templates/dist/components/ui/label.d.ts",
+      "sha256": "638e231c7398bc8eae56d65bed1484e1d4b0126fdfa21930a51e3c18dace3712",
+      "bytes": 442
+    },
+    {
+      "path": "pygwalker/templates/dist/components/ui/select.d.ts",
+      "sha256": "ecf00309316e77304248c7c9777a2e3f5ea561181d893ce9f9e1ffacfe6561e2",
+      "bytes": 1922
+    },
+    {
+      "path": "pygwalker/templates/dist/components/ui/tabs.d.ts",
+      "sha256": "eb7569396fa4507aa7a9c288ea9065bae3df13ff8f9022f3230ad2e6b1c631f9",
+      "bytes": 799
+    },
+    {
+      "path": "pygwalker/templates/dist/components/ui/toggle-group.d.ts",
+      "sha256": "c7cb70c9d5cccb2e3beea711e8891bf651ecb585f8bf49a79e9693d7a7becd99",
+      "bytes": 1135
+    },
+    {
+      "path": "pygwalker/templates/dist/components/ui/toggle.d.ts",
+      "sha256": "45ec7e259f43720d022f28cd2f43d06f292e4fc220715c1ce9f79f99b24a1699",
+      "bytes": 818
+    },
+    {
+      "path": "pygwalker/templates/dist/components/uploadChartModal/index.d.ts",
+      "sha256": "4db81a1ccca2d599301b834d1a6abadcfa6fcdb8e883b86efba1bcf6e004447c",
+      "bytes": 439
+    },
+    {
+      "path": "pygwalker/templates/dist/components/uploadSpecModal/index.d.ts",
+      "sha256": "594060d1049e7cd824fe3f5a87e38529bbbd8cc2aa6a570804131ff906011988",
+      "bytes": 359
+    },
+    {
+      "path": "pygwalker/templates/dist/dataSource/index.d.ts",
+      "sha256": "26b2010f97dc9e6ef66a8ea449df63f7ee3fbe46411e8a3415c61435076a98f7",
+      "bytes": 699
+    },
+    {
+      "path": "pygwalker/templates/dist/dsl-to-workflow.umd.js",
+      "sha256": "c3a845ce286d8a431495de60af9e82179e2f07054a9b9534b49bdbfee8bdae0a",
+      "bytes": 337379
+    },
+    {
+      "path": "pygwalker/templates/dist/index.d.ts",
+      "sha256": "d57ca8a346a566e8f28197b4a1181233020ce90eb3e2c31104c69ac6e70cdb1e",
+      "bytes": 619
+    },
+    {
+      "path": "pygwalker/templates/dist/interfaces/index.d.ts",
+      "sha256": "1420d2ebabe5815ccc3c3ed91931841ecc532b609a18d358a19c661cb11e449d",
+      "bytes": 1163
+    },
+    {
+      "path": "pygwalker/templates/dist/lib/dslToWorkflow.d.ts",
+      "sha256": "825f77884fe9d0ec2297ba2b56a501f676a5ad029e665dddffd2aa3f3b92b9d5",
+      "bytes": 56
+    },
+    {
+      "path": "pygwalker/templates/dist/lib/utils.d.ts",
+      "sha256": "512960c0e955a2324b34354dac25e3e4d431a1af4cd33077935eda5e95c8b7e1",
+      "bytes": 101
+    },
+    {
+      "path": "pygwalker/templates/dist/lib/vegaToDsl.d.ts",
+      "sha256": "825f77884fe9d0ec2297ba2b56a501f676a5ad029e665dddffd2aa3f3b92b9d5",
+      "bytes": 56
+    },
+    {
+      "path": "pygwalker/templates/dist/notify/index.d.ts",
+      "sha256": "429df25d8643d025256c42654ea835163d09c940472457048f83537d00a78c85",
+      "bytes": 67
+    },
+    {
+      "path": "pygwalker/templates/dist/pygwalker-app.es.js",
+      "sha256": "c03c193a9a0f88f5565a0a3c451aadeba6946dab7795d0936e10bffc95d95bee",
+      "bytes": 9251298
+    },
+    {
+      "path": "pygwalker/templates/dist/pygwalker-app.iife.js",
+      "sha256": "9559ab8fc7bb8b8be30f6fcbe52b051b1c85ded02280d23213da7d80d58a26d4",
+      "bytes": 7401066
+    },
+    {
+      "path": "pygwalker/templates/dist/store/common.d.ts",
+      "sha256": "4063f71d4916711c356d3251b9c3eb3f798ededf08e43824e902d7c0ee285d57",
+      "bytes": 1083
+    },
+    {
+      "path": "pygwalker/templates/dist/store/communication.d.ts",
+      "sha256": "7043d084813b726facd3a142aebd82b53734a97316e67a5ba0b65d80b11cac03",
+      "bytes": 276
+    },
+    {
+      "path": "pygwalker/templates/dist/store/context.d.ts",
+      "sha256": "8c5eb6f1a6e81d7159ee4d48c5fa4582b090ddbf4c603bb9694346f4b7803ba2",
+      "bytes": 392
+    },
+    {
+      "path": "pygwalker/templates/dist/tools/exportDataframe.d.ts",
+      "sha256": "f997f6ef4258b738b61180c1d92c12501d69a6f0da4dffd657c00845f2d24f05",
+      "bytes": 400
+    },
+    {
+      "path": "pygwalker/templates/dist/tools/exportTool.d.ts",
+      "sha256": "a3cd4e51b66d65b373847ea7344c4ab8b6ea3ec57482bd3ad86d8bb5115c46e9",
+      "bytes": 248
+    },
+    {
+      "path": "pygwalker/templates/dist/tools/openDesktop.d.ts",
+      "sha256": "d64641b7a8662740529f642f1061ff613f6561beded1ca5b32b53850e7a48b30",
+      "bytes": 363
+    },
+    {
+      "path": "pygwalker/templates/dist/tools/runcellTool.d.ts",
+      "sha256": "ac635220ee10ba4530188d345ef100cb4c3b16269a62cb40c7de73e4bf0f6e4a",
+      "bytes": 162
+    },
+    {
+      "path": "pygwalker/templates/dist/tools/saveTool.d.ts",
+      "sha256": "b4aee74a4c7549bf3cc48dcf4f5df4c9e95d141687928836c2da33f53a5c3759",
+      "bytes": 591
+    },
+    {
+      "path": "pygwalker/templates/dist/utils/communication.d.ts",
+      "sha256": "5d64de728ef521baa5c5b793022e0686143dfcb0df8c7d1939b45479a817943f",
+      "bytes": 1472
+    },
+    {
+      "path": "pygwalker/templates/dist/utils/context.d.ts",
+      "sha256": "68528668927f5080cda9ee0d62d6a9fcaff0980fbc96a6b7e1fa6b3e580af9b2",
+      "bytes": 276
+    },
+    {
+      "path": "pygwalker/templates/dist/utils/formatSpec.d.ts",
+      "sha256": "2b0fd9897ff6b4d504e688ba86df905ff475d41c87ef8208fecd704cb8fd8593",
+      "bytes": 71
+    },
+    {
+      "path": "pygwalker/templates/dist/utils/save.d.ts",
+      "sha256": "8fd7e563d5f524a7650082b40990b3d4dc49ce7fb9a0a2af5f4e08929b84452f",
+      "bytes": 759
+    },
+    {
+      "path": "pygwalker/templates/dist/utils/theme.d.ts",
+      "sha256": "430982b28dcb0a2ccae991051e1d560a0640cd24792babe19c9d994aad923f27",
+      "bytes": 95
+    },
+    {
+      "path": "pygwalker/templates/dist/utils/userConfig.d.ts",
+      "sha256": "f354baa7b2b45f1c2e007c38d084e2a298ab5bcbc5ea3fc5cc0b1d3019704ddc",
+      "bytes": 215
+    },
+    {
+      "path": "pygwalker/templates/dist/vega-to-dsl.umd.js",
+      "sha256": "0370717579e829c4b76a0afaf0bf0768b04fe0d906a349d376c2328d95cb37f6",
+      "bytes": 334900
+    }
+  ],
+  "runtimeSourceCommit": "26cfff3e887bbce1f1664383a50b28422340c806",
+  "sourceDateEpoch": 1796657738
+}
