@@ -29,20 +29,16 @@ def _get_database_type_from_dialect_name(dialect_name: str) -> str:
 
 
 def _upload_file_to_s3(url: str, content: io.BytesIO, upload_headers: Optional[Dict[str, str]] = None):
-    if upload_headers is None:
-        requests.put(url, content.getvalue(), timeout=300)
-        return
+    options = {}
+    if upload_headers is not None:
+        if not isinstance(upload_headers, dict) or len(upload_headers) != 1:
+            raise CloudFunctionError("Invalid signed upload headers", code=ErrorCode.UNKNOWN_ERROR)
+        name, value = next(iter(upload_headers.items()))
+        if not isinstance(name, str) or name.lower() != "if-none-match" or value != "*":
+            raise CloudFunctionError("Invalid signed upload headers", code=ErrorCode.UNKNOWN_ERROR)
+        options = {"headers": {"If-None-Match": "*"}, "allow_redirects": False}
 
-    if not isinstance(upload_headers, dict) or len(upload_headers) != 1:
-        raise CloudFunctionError("Invalid signed upload headers", code=ErrorCode.UNKNOWN_ERROR)
-    name, value = next(iter(upload_headers.items()))
-    if not isinstance(name, str) or name.lower() != "if-none-match" or value != "*":
-        raise CloudFunctionError("Invalid signed upload headers", code=ErrorCode.UNKNOWN_ERROR)
-
-    response = requests.put(
-        url, content.getvalue(), headers={"If-None-Match": "*"},
-        timeout=300, allow_redirects=False,
-    )
+    response = requests.put(url, content.getvalue(), timeout=300, **options)
     if not 200 <= response.status_code < 300:
         raise CloudFunctionError("Signed file upload failed", code=ErrorCode.UNKNOWN_ERROR)
 
