@@ -251,11 +251,13 @@ class PygWalker:
         lines.append(f"{variable_name} = pyg.walk({dataset_name}, spec=spec)")
         return "\n".join(lines)
 
-    def display_on_convert_html(self):
+    def display_on_convert_html(
+        self, iframe_width: Optional[str] = None, iframe_height: Optional[str] = None
+    ):
         """
         Display on jupyter-nbconvert html.
         """
-        self._get_jupyter_display_manager().display_on_convert_html()
+        self._get_jupyter_display_manager().display_on_convert_html(iframe_width, iframe_height)
 
     def display_on_jupyter(self):
         """

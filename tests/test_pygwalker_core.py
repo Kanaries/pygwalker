@@ -334,16 +334,20 @@ def test_render_manager_chart_preview_returns_empty_for_mismatched_workflow_list
     assert render_manager_module.RenderManager(walker).get_chart_preview_html("Missing workflow", "Title", "Desc") == ""
 
 
-def test_jupyter_display_manager_convert_html_displays_iframe():
+@pytest.mark.parametrize("width, height", [(None, None), ("640px", "480px")])
+def test_jupyter_display_manager_convert_html_displays_iframe(width, height):
     displayed = []
     walker = SimpleNamespace(
         _get_props=lambda env: {"env": env},
-        _get_render_iframe=lambda props: f"iframe-{props['env']}",
+        _get_render_iframe=lambda props, iframe_width=None, iframe_height=None: (
+            props["env"], iframe_width, iframe_height
+        ),
     )
 
-    jupyter_display_module.JupyterDisplayManager(walker, displayed.append).display_on_convert_html()
+    manager = jupyter_display_module.JupyterDisplayManager(walker, displayed.append)
+    manager.display_on_convert_html(width, height)
 
-    assert displayed == ["iframe-jupyter"]
+    assert displayed == [("jupyter", width, height)]
 
 
 def test_jupyter_display_manager_uploads_large_classic_jupyter_data(monkeypatch):
