@@ -16,9 +16,13 @@ class JupyterDisplayManager:
         self.walker = walker
         self.display_fn = display_fn
 
-    def display_on_convert_html(self) -> None:
+    def display_on_convert_html(
+        self, iframe_width: Optional[str] = None, iframe_height: Optional[str] = None
+    ) -> None:
         props = self.walker._get_props("jupyter")
-        iframe_html = self.walker._get_render_iframe(props)
+        iframe_html = self.walker._get_render_iframe(
+            props, iframe_width=iframe_width, iframe_height=iframe_height
+        )
         self.display_fn(iframe_html)
 
     def display_on_jupyter(self) -> None:
