@@ -465,6 +465,40 @@ def test_marimo_api_rejects_rebuilding_public_walker_object(monkeypatch, tmp_pat
         marimo_api.walk(public_walker, spec_path=str(tmp_path / "other.json"))
 
 
+@pytest.mark.parametrize("backend", ["tornado", "starlette"])
+def test_streamlit_route_discovery_ignores_proxy_attributes(monkeypatch, backend):
+    _install_streamlit_stubs(monkeypatch)
+    comm = importlib.import_module("pygwalker.communications.streamlit_comm")
+    class_lookups = []
+
+    class UserInfoProxy:
+        @property
+        def __class__(self):
+            class_lookups.append("__class__")
+            return type(self)
+
+    if backend == "tornado":
+
+        class StreamlitApplication(comm.Application):
+            pass
+
+        app = StreamlitApplication([("/_stcore/health", comm.PygwalkerHandler)])
+        register_route = comm._register_tornado_handler
+    else:
+        pytest.importorskip("starlette")
+
+        class StreamlitApplication(comm.Starlette):
+            pass
+
+        app = StreamlitApplication(routes=[comm.Route("/_stcore/health", lambda request: None)])
+        register_route = comm._register_starlette_route
+
+    monkeypatch.setattr(comm.gc, "get_objects", lambda: [UserInfoProxy(), app])
+
+    assert register_route()
+    assert class_lookups == []
+
+
 def test_streamlit_html_builds_renderer_and_component_html(monkeypatch, tmp_path):
     _install_streamlit_stubs(monkeypatch)
     streamlit = importlib.reload(importlib.import_module("pygwalker.api.streamlit"))
