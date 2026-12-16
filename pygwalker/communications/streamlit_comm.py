@@ -108,7 +108,8 @@ def _register_tornado_handler() -> bool:
     tornado_obj = None
     for obj in gc.get_objects():
         try:
-            if isinstance(obj, Application) and any(
+            # Inspect the concrete type to avoid triggering proxy __class__ lookups.
+            if issubclass(type(obj), Application) and any(
                 ("streamlit" in str(rule.target) for rule in obj.wildcard_router.rules)
             ):
                 tornado_obj = obj
@@ -142,7 +143,7 @@ def _register_starlette_route() -> bool:
 
     for obj in gc.get_objects():
         try:
-            if not isinstance(obj, Starlette) or not _is_streamlit_starlette_app(obj):
+            if not issubclass(type(obj), Starlette) or not _is_streamlit_starlette_app(obj):
                 continue
             routes = _get_starlette_routes(obj)
             if routes is None:
