@@ -186,6 +186,10 @@ python scripts/local_ci.py            # add --skip-frontend / --skip-notebooks t
 
 ## 8. Rules & gotchas
 
+- **Remove temporary worktrees promptly to free up disk space.** Once your changes are
+  merged into `main` or the branch designated for follow-up work, remove any worktrees
+  you created for the task that are no longer in use. Check for uncommitted changes and
+  local files worth keeping, then run `git worktree remove <path>` from another checkout.
 - AI cloud requests are metered. Keep their bounded model-response timeout separate
   from ordinary API reads, and never automatically retry an ambiguous timeout.
 - **Do not commit `pygwalker/templates/dist/`** — it is generated and git-ignored. The wheel
