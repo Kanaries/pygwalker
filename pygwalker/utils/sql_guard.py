@@ -31,7 +31,8 @@ _FORBIDDEN_PREFIXES = tuple(
 )
 _FORBIDDEN_FUNCTIONS = frozenset(
     "glob load_file current_setting set_config getenv query query_table raw_sql eval exec system "
-    "shell attach detach install load reflect java_method dblink query_to_xml load_extension "
+    "shell attach detach install load reflect java_method dblink load_extension "
+    "query_to_xml query_to_xmlschema query_to_xml_and_xmlschema ts_stat ts_rewrite "
     "fts3_tokenizer readfile writefile pg_execute_server_program pg_terminate_backend "
     "pg_cancel_backend pg_reload_conf pg_rotate_logfile".split()
 )

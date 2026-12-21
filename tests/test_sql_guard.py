@@ -87,6 +87,30 @@ def test_constant_query_table_requirement():
         validate_read_only_sql("SELECT 1", allowed_tables={TABLE}, require_allowed_table=True)
 
 
+@pytest.mark.parametrize(
+    "function_name",
+    ["ts_stat", 'pg_catalog."ts_stat"', "TS_REWRITE", "query_to_xmlschema", "query_to_xml_and_xmlschema"],
+)
+def test_postgres_function_policy(function_name, monkeypatch):
+    connector = Mock(dialect_name="postgresql", view_sql="SELECT 1 AS id")
+    connector.query_datas.return_value = [{"id": 1}]
+    parser = DatabaseDataParser(connector, [], False, True, {})
+    assert parser.field_metas
+    connector.query_datas.reset_mock()
+    monkeypatch.setattr(
+        "pygwalker.data_parsers.database_parser.get_sql_from_payload",
+        Mock(return_value=f"SELECT {function_name}(id) FROM {VIEW}"),
+    )
+    with pytest.raises(UnsafeSqlError, match="Unsupported SQL function"):
+        parser.get_datas_by_payload({"workflow": [raw_view("id")]})
+    connector.query_datas.assert_not_called()
+
+
+def test_accepts_text_search_analytics():
+    sql = f"SELECT ts_rank(to_tsvector(cat), plainto_tsquery('cat')), count(*) FROM {TABLE} GROUP BY cat"
+    assert isinstance(validate_read_only_sql(sql, allowed_tables={TABLE}, require_allowed_table=True), exp.Select)
+
+
 def test_accepts_common_analytic_functions():
     sql = f"""
         SELECT sum(val), avg(val), count(*), min(val), max(val),
