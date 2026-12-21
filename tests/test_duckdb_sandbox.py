@@ -84,7 +84,7 @@ def test_parser_does_not_register_or_lock_the_global_connection():
         return duckdb.query(
             f"SELECT current_setting('enable_external_access'), current_setting('lock_configuration'), "
             f"(SELECT count(*) FROM duckdb_views() WHERE view_name = '{TABLE}')"
-        ).fetchone()
+        ).fetchall()[0]
 
     before = global_state()
     parser = get_parser(pd.DataFrame({"val": [3]}))

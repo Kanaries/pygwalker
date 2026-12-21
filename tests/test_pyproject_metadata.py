@@ -74,7 +74,7 @@ def test_project_metadata_declares_supported_python_and_bounded_dependencies():
     assert "requests>=2.31,<3" in dependencies
     assert "sqlalchemy>=1.4,<3" in dependencies
     assert "pydantic>=1.10,<3" in dependencies
-    assert "duckdb>=0.10.4,<2.0.0" in dependencies
+    assert "duckdb>=0.10.4,<3" in dependencies
     assert "pyarrow>=10,<25" in dependencies
 
 
