@@ -22,3 +22,35 @@ For the Reflex demo, install the optional Reflex plugin:
 ```shell
 pip install "pygwalker[reflex]"
 ```
+
+## Keep leading zeros in CSV identifiers
+
+Download the [three-row site CSV](https://spreadsheettoapp.ai/examples/csv-identifier-check.csv)
+as `csv-identifier-check.csv`. Its fictional sites use `001`, `1`, and `010`
+as three distinct identifiers. With the default `read_csv` call, pandas loads
+all three rows but infers two distinct numeric IDs (`1` and `10`).
+
+Read the identifier column as text before passing the data to PyGWalker. A
+nominal field specification then exposes the ID as a dimension. Setting the
+field specification after a numeric import cannot restore leading zeros.
+
+```python
+from pathlib import Path
+
+import pandas as pd
+import pygwalker as pyg
+from pygwalker.data_parsers.base import FieldSpec
+
+df = pd.read_csv("csv-identifier-check.csv", dtype={"ExternalID": "string"})
+html = pyg.to_html(
+    df,
+    default_tab="data",
+    field_specs=[
+        FieldSpec(fname="ExternalID", semantic_type="nominal", analytic_type="dimension")
+    ],
+)
+Path("site-identifiers.html").write_text(html, encoding="utf-8")
+```
+
+Open `site-identifiers.html` in a browser. The data tab shows `001` for North
+workshop, `1` for East branch, and `010` for West depot.
