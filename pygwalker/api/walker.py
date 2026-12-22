@@ -171,7 +171,7 @@ class Walker:
             self._walker.display_on_jupyter_use_anywidget()
         elif resolved_env == "jupyter-convert":
             self._raise_if_live_computation("JupyterConvert/static HTML output")
-            self._walker.display_on_convert_html()
+            self._walker.display_on_convert_html(iframe_width, iframe_height)
         elif resolved_env == "jupyter-preview":
             self._walker.display_preview_on_jupyter()
         else:

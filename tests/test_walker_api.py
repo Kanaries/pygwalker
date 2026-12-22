@@ -29,8 +29,8 @@ class FakeCoreWalker:
     def display_on_jupyter(self):
         self.display_calls.append(("jupyter-inline",))
 
-    def display_on_convert_html(self):
-        self.display_calls.append(("jupyter-convert",))
+    def display_on_convert_html(self, iframe_width=None, iframe_height=None):
+        self.display_calls.append(("jupyter-convert", iframe_width, iframe_height))
 
     def to_html(self, iframe_width=None, iframe_height=None):
         return f"iframe:{iframe_width}:{iframe_height}"
@@ -100,6 +100,16 @@ def test_walker_show_auto_uses_current_notebook_env(monkeypatch):
 
     assert result is walker
     assert FakeCoreWalker.instances[0].display_calls == [("jupyter-anywidget",)]
+
+
+def test_walker_show_forwards_convert_html_dimensions(monkeypatch):
+    monkeypatch.setattr(walker_api, "PygWalker", FakeCoreWalker)
+    monkeypatch.setattr(walker_api, "get_current_env", lambda: "jupyter-convert")
+    walker = walker_api.Walker(pd.DataFrame([{"city": "London"}]), computation="browser")
+
+    walker.show(iframe_width="640px", iframe_height="480px")
+
+    assert walker.core.display_calls == [("jupyter-convert", "640px", "480px")]
 
 
 def test_walker_show_accepts_legacy_jupyter_widget_alias(monkeypatch):
