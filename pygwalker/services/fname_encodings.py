@@ -1,4 +1,4 @@
-from typing import List
+from typing import Any, Iterable, List
 from math import ceil
 from collections import defaultdict
 
@@ -46,15 +46,33 @@ def fname_decode(encode_fname: str) -> str:
     return base36decode(encode_fname[3:])
 
 
-def rename_columns(columns: List[str]) -> List[str]:
-    """rename columns to avoid duplicate column names"""
-    column_map = defaultdict(lambda: 0)
+def _normalize_column_name(col: Any) -> str:
+    """Convert a column label (including MultiIndex tuples and non-strings) to a string."""
+    if isinstance(col, str):
+        return col
+    if isinstance(col, tuple):
+        parts = [_normalize_column_name(part) for part in col]
+        non_empty = [part for part in parts if part != ""]
+        return "_".join(non_empty) if non_empty else "_".join(parts)
+    return str(col)
+
+
+def rename_columns(columns: Iterable[Any]) -> List[str]:
+    """Rename columns to strings and deduplicate colliding names."""
+    column_map = defaultdict(int)
+    used_columns = set()
     renamed_columns = []
     for col in columns:
-        col = col.replace("\\", "-")
-        if column_map[col] == 0:
-            renamed_columns.append(col)
+        col = _normalize_column_name(col).replace("\\", "-")
+        if col not in used_columns:
+            new_col = col
         else:
-            renamed_columns.append(f"{col}_{column_map[col]}")
+            idx = max(column_map[col], 1)
+            while f"{col}_{idx}" in used_columns:
+                idx += 1
+            new_col = f"{col}_{idx}"
+            column_map[col] = idx
         column_map[col] += 1
+        used_columns.add(new_col)
+        renamed_columns.append(new_col)
     return renamed_columns
