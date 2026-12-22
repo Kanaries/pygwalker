@@ -255,3 +255,26 @@ def test_database_parser_get_datas_by_sql_queries_connector_view():
                 "SELECT city FROM ___pygwalker_temp_view_name___ WHERE id = 1",
             ]
         ) == [[{"total": 2}], [{"city": "London"}]]
+
+
+def test_pandas_parser_supports_multiindex_and_non_string_columns():
+    df = pd.DataFrame({(1, 2): [1, 2, 3], (1, 3): [4, 5, 6]})
+    parser = get_parser(df)
+
+    assert isinstance(df.columns, pd.MultiIndex)
+    assert [field["fid"] for field in parser.raw_fields] == ["1_2", "1_3"]
+    assert parser.to_records(1) == [{"1_2": 1, "1_3": 4}]
+    assert parser.get_datas_by_sql('SELECT SUM("1_3") AS total FROM pygwalker_mid_table') == [{"total": 15}]
+    parser.close()
+
+    agg_df = pd.DataFrame({("city", ""): ["London", "Tokyo"], ("val", "sum"): [10, 20]})
+    agg_parser = get_parser(agg_df)
+    assert [field["fid"] for field in agg_parser.raw_fields] == ["city", "val_sum"]
+    assert agg_parser.to_records(1) == [{"city": "London", "val_sum": 10}]
+    agg_parser.close()
+
+    int_col_df = pd.DataFrame([[1, 2], [3, 4]])
+    int_parser = get_parser(int_col_df)
+    assert [field["fid"] for field in int_parser.raw_fields] == ["0", "1"]
+    assert int_parser.to_records(1) == [{"0": 1, "1": 2}]
+    int_parser.close()
