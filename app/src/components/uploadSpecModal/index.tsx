@@ -42,13 +42,16 @@ const UploadSpecModal: React.FC<IUploadSpecModal> = observer((props) => {
         );
     };
 
+    const uploadDisabled = uploading || (isSetToken && !token.trim());
+
     const onClick = async () => {
-        if (uploading) return;
+        if (uploadDisabled) return;
         setUploading(true);
 
         try {
 
-            const request: ICommUploadSpecToCloudRequest = { fileName: specName, newToken: isSetToken ? token : "" };
+            const request: ICommUploadSpecToCloudRequest = { fileName: specName, newToken: isSetToken ? token.trim() : "" };
+            setToken("");
             const resp = await communicationStore.comm?.sendMsg(
                 "upload_spec_to_cloud",
                 request,
@@ -88,6 +91,8 @@ const UploadSpecModal: React.FC<IUploadSpecModal> = observer((props) => {
 
     useEffect(() => {
         setContentType("onboarding");
+        setIsSetToken(false);
+        setToken("");
     }, [commonStore.uploadSpecModalOpen]);
 
     const OnboardingContent = (
@@ -149,7 +154,7 @@ const UploadSpecModal: React.FC<IUploadSpecModal> = observer((props) => {
                             onClickSetToken(checked as boolean);
                         }}
                     />
-                    <Label className="ml-2">Set a new kanaries_token?</Label>
+                    <Label className="ml-2">Use a Kanaries token for this upload only</Label>
                 </div>
                 {
                     isSetToken && (
@@ -159,7 +164,7 @@ const UploadSpecModal: React.FC<IUploadSpecModal> = observer((props) => {
                                 onChange={(e) => {
                                     setToken(e.target.value);
                                 }}
-                                type="text"
+                                type="password"
                                 autoComplete="off"
                                 placeholder="please input new kanaries token"
                                 id="token-input"
@@ -168,7 +173,7 @@ const UploadSpecModal: React.FC<IUploadSpecModal> = observer((props) => {
                     )
                 }
                 <div className="mt-4 flex justify-end">
-                    <Button variant="outline" className="mr-2 px-6" disabled={uploading} onClick={onClick}>
+                    <Button variant="outline" className="mr-2 px-6" disabled={uploadDisabled} onClick={onClick}>
                         {uploading ? "uploading.." : "upload"}
                     </Button>
                 </div>

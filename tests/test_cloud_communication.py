@@ -1,6 +1,8 @@
 import json
 from types import SimpleNamespace
 
+import pytest
+
 from pygwalker import __version__
 from pygwalker.communications.protocol import (
     AskSpecRequest,
@@ -9,34 +11,49 @@ from pygwalker.communications.protocol import (
     UploadCloudDashboardRequest,
     UploadSpecToCloudRequest,
 )
-from pygwalker.services import cloud_communication as cloud_communication_module
+from pygwalker.services import config
 from pygwalker.services.cloud_communication import CloudCommunicationService
+from pygwalker.services.cloud_service import CloudService
 from pygwalker.services.global_var import GlobalVarManager
 
 
-def test_cloud_communication_upload_spec_updates_token_and_writes_workspace(monkeypatch):
-    previous_token = GlobalVarManager.kanaries_api_key
-    config_updates = []
-    writes = []
+@pytest.mark.parametrize("fail_write", [False, True])
+def test_spec_upload_uses_one_time_client(monkeypatch, tmp_path, fail_write):
+    config_path = tmp_path / "config.json"
+    config_path.write_text("{}")
+    monkeypatch.setattr(config, "CONFIG_PATH", str(config_path))
+    monkeypatch.setattr(GlobalVarManager, "kanaries_api_key", "default")
+    client = CloudService("walker")
     walker = SimpleNamespace(
         spec_manager=SimpleNamespace(build_spec_obj=lambda version: {"version": version, "config": []}),
-        cloud_service=SimpleNamespace(
-            get_kanaries_user_info=lambda: {"workspaceName": "workspace"},
-            write_config_to_cloud=lambda path, data: writes.append((path, json.loads(data))),
-        ),
+        cloud_service=client,
     )
-    monkeypatch.setattr(cloud_communication_module, "set_config", lambda config: config_updates.append(config))
+    writes = []
 
-    try:
-        response = CloudCommunicationService(walker).upload_spec_to_cloud(
-            UploadSpecToCloudRequest(fileName="chart.json", newToken="new-token")
-        )
-    finally:
-        GlobalVarManager.kanaries_api_key = previous_token
+    def user_info(service):
+        assert service.session.kanaries_api_key == "temporary"
+        return {"workspaceName": "workspace"}
 
-    assert response == {"specFilePath": "workspace/chart.json"}
-    assert config_updates == [{"kanaries_token": "new-token"}]
-    assert writes == [("workspace/chart.json", {"version": __version__, "config": []})]
+    def write(service, path, data):
+        writes.append((service.session.kanaries_api_key, path, json.loads(data)))
+        if fail_write:
+            raise RuntimeError("write failed")
+
+    monkeypatch.setattr(CloudService, "get_kanaries_user_info", user_info)
+    monkeypatch.setattr(CloudService, "write_config_to_cloud", write)
+    service = CloudCommunicationService(walker)
+    request = UploadSpecToCloudRequest(fileName="chart.json", newToken="temporary")
+    if fail_write:
+        with pytest.raises(RuntimeError, match="write failed"):
+            service.upload_spec_to_cloud(request)
+    else:
+        assert service.upload_spec_to_cloud(request) == {"specFilePath": "workspace/chart.json"}
+
+    assert writes == [("temporary", "workspace/chart.json", {"version": __version__, "config": []})]
+    assert walker.cloud_service is client
+    assert client.session.kanaries_api_key == "walker"
+    assert GlobalVarManager.kanaries_api_key == "default"
+    assert config_path.read_text() == "{}"
 
 
 def test_cloud_communication_uses_custom_text_callbacks():
