@@ -1,4 +1,5 @@
 import json
+from contextlib import ExitStack
 from typing import TYPE_CHECKING
 
 from pygwalker import __version__
@@ -14,8 +15,7 @@ from pygwalker.communications.protocol import (
     UploadSpecToCloudRequest,
     dump_response,
 )
-from pygwalker.services.config import set_config
-from pygwalker.services.global_var import GlobalVarManager
+from pygwalker.services.cloud_service import CloudService
 
 if TYPE_CHECKING:
     from pygwalker.api.pygwalker import PygWalker
@@ -28,13 +28,16 @@ class CloudCommunicationService:
         self.walker = walker
 
     def upload_spec_to_cloud(self, request: UploadSpecToCloudRequest):
-        if request.new_token:
-            set_config({"kanaries_token": request.new_token})
-            GlobalVarManager.kanaries_api_key = request.new_token
         spec_obj = self.walker.spec_manager.build_spec_obj(__version__)
-        workspace_name = self.walker.cloud_service.get_kanaries_user_info()["workspaceName"]
-        path = f"{workspace_name}/{request.file_name}"
-        self.walker.cloud_service.write_config_to_cloud(path, json.dumps(spec_obj))
+        with ExitStack() as stack:
+            if request.new_token:
+                client = CloudService(request.new_token)
+                stack.callback(client.session.close)
+            else:
+                client = self.walker.cloud_service
+            workspace_name = client.get_kanaries_user_info()["workspaceName"]
+            path = f"{workspace_name}/{request.file_name}"
+            client.write_config_to_cloud(path, json.dumps(spec_obj))
         return dump_response(UploadSpecToCloudResponse(specFilePath=path))
 
     def get_spec_by_text(self, request: AskSpecRequest):
