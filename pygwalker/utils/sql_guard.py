@@ -27,7 +27,8 @@ _FORBIDDEN_NODES = _expression_types(
 _FORBIDDEN_PREFIXES = tuple(
     "read_ write_ copy_ duckdb_ pragma_ sqlite_ postgres_ mysql_ iceberg_ delta_ parquet_ csv_ "
     "json_read http_ s3_ azure_ gcs_ sniff_ st_read pg_read_ pg_ls_ pg_stat_ pg_file_ dblink_ "
-    "lo_import lo_export xp_ sp_".split()
+    "table_to_xml database_to_xml schema_to_xml cursor_to_xml query_to_xml pg_sleep pg_backup_ pg_promote "
+    "lo_import lo_export lo_get lo_put lo_unlink lo_from_bytea lo_creat lo_open xp_ sp_".split()
 )
 _FORBIDDEN_FUNCTIONS = frozenset(
     "glob load_file current_setting set_config getenv query query_table raw_sql eval exec system "

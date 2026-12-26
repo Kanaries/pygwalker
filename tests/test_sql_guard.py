@@ -220,3 +220,26 @@ def test_spark_submits_valid_transpiled_query():
     assert parser.get_datas_by_sql(f'SELECT "val" FROM {TABLE}') == []
     parser.df.createOrReplaceTempView.assert_called_once_with(TABLE)
     df.sparkSession.sql.assert_called_once_with(f"SELECT `val` FROM {TABLE}")
+
+
+@pytest.mark.parametrize(
+    "expr",
+    [
+        "table_to_xml('other_table', true, false, '')",
+        "table_to_xmlschema('other_table', true, false, '')",
+        "table_to_xml_and_xmlschema('other_table', true, false, '')",
+        "database_to_xml(true, false, '')",
+        "schema_to_xml('public', true, false, '')",
+        "cursor_to_xml('c', 10, true, false, '')",
+        "query_to_xml_and_xmlschema('SELECT 1', true, false, '')",
+        "pg_sleep(1)",
+        "pg_sleep_for('1 second')",
+        "pg_promote()",
+        "pg_backup_start('lbl')",
+        "lo_get(16384)",
+    ],
+)
+def test_rejects_postgres_xml_sleep_and_lo_helpers(expr):
+    with pytest.raises(UnsafeSqlError, match="Unsupported SQL function"):
+        validate_read_only_sql(f"SELECT {expr} FROM {TABLE}", allowed_tables={TABLE}, dialect="postgres")
+
